@@ -5,6 +5,7 @@ import { PrismaClient, type OrderStatus } from "@prisma/client";
 import { z } from "zod";
 import { hashPassword, requireAuth, signToken, verifyPassword, type AuthRequest } from "./middlewares/auth.js";
 import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents, orderListWhere, ATTRIBUTION_DAYS } from "./services/affiliate.js";
+import { devPixEventId, webhookDecision, type PaymentWebhookStatus } from "./services/payments.js";
 
 const prisma = new PrismaClient();
 const app = express();
@@ -21,29 +22,97 @@ const productBody = z.object({
 const orderBody = z.object({
   items: z.array(z.object({ productId: uuid, quantity: z.number().int().positive().max(999) })).min(1),
   affiliateCode: z.string().min(3).max(32).optional(),
+  paymentMethod: z.enum(["PIX", "CARD", "BOLETO"]).default("PIX"),
+  cep: z.string().trim().regex(/^\d{5}-?\d{3}$/, "CEP inválido").optional(),
+  addressNote: z.string().trim().max(300).optional(),
 });
+export const SHIPPING_CENTS = 1490; // frete fixo do MVP; comissão incide só nos itens
 class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 const wrap = (fn: (req: AuthRequest, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => fn(req as AuthRequest, res).catch(next);
+
+
+// Aplica transição de pedido + efeitos (comissão/estoque) uma única vez.
+// Reusado pelo PATCH manual, pelo webhook e pela simulação Pix dev.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function applyOrderStatus(tx: any, order: any, status: OrderStatus) {
+  if (status === "PAID") {
+    for (const c of order.commissions.filter((c: any) => c.status === "PENDING")) {
+      await tx.affiliateCommission.update({ where: { id: c.id }, data: { status: "APPROVED" } });
+      await tx.affiliateProfile.update({ where: { id: c.affiliateId }, data: { balance: { increment: c.amount } } });
+    }
+  }
+  if (status === "CANCELLED") {
+    for (const item of order.items)
+      await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+    for (const c of order.commissions.filter((c: any) => c.status === "PENDING" || c.status === "APPROVED")) {
+      if (c.status === "APPROVED")
+        await tx.affiliateProfile.update({ where: { id: c.affiliateId }, data: { balance: { decrement: c.amount } } });
+      await tx.affiliateCommission.update({ where: { id: c.id }, data: { status: "CANCELLED" } });
+    }
+  }
+  return tx.order.update({ where: { id: order.id }, data: { status } });
+}
+
+// Webhook idempotente: eventId único em PaymentEvent; repetição (mesmo
+// eventId ou pedido já no status alvo) retorna duplicate sem recreditar.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function processPaymentWebhook(input: { eventId: string; orderId: string; status: PaymentWebhookStatus; provider: string; payload?: unknown }) {
+  return prisma.$transaction(async (tx) => {
+    const seen = await tx.paymentEvent.findUnique({ where: { eventId: input.eventId } });
+    const order = await tx.order.findUnique({ where: { id: input.orderId },
+      include: { items: { include: { product: { select: { shopId: true } } } }, commissions: true } });
+    if (!order) throw new HttpError(404, "Pedido não encontrado");
+    const decision = webhookDecision({ eventAlreadySeen: Boolean(seen), orderStatus: order.status, targetStatus: input.status });
+    if (decision !== "process") return { order, duplicate: true, decision };
+    if (!canTransition(order.status, input.status))
+      throw new HttpError(409, `Transição inválida: ${order.status} -> ${input.status}`);
+    await tx.paymentEvent.create({ data: { eventId: input.eventId, provider: input.provider,
+      orderId: order.id, status: input.status, payload: (input.payload ?? undefined) as never } });
+    const updated = await applyOrderStatus(tx, order, input.status);
+    return { order: updated, duplicate: false, decision };
+  });
+}
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "lojuna-marketplace" }));
 
 
 const credentials = z.object({ email: z.string().email().max(160), password: z.string().min(8).max(128) });
-const publicUser = (u: { id: string; name: string; email: string }) => ({ id: u.id, name: u.name, email: u.email });
+type UserWithProfiles = { id: string; name: string; email: string;
+  shop?: { id: string; name: string } | null;
+  affiliateProfile?: { id: string; code: string; balance: unknown } | null };
+const publicUser = (u: UserWithProfiles) => ({ id: u.id, name: u.name, email: u.email,
+  shop: u.shop ?? null,
+  affiliateProfile: u.affiliateProfile
+    ? { id: u.affiliateProfile.id, code: u.affiliateProfile.code, balance: String(u.affiliateProfile.balance) }
+    : null });
+const profileInclude = { shop: { select: { id: true, name: true } },
+  affiliateProfile: { select: { id: true, code: true, balance: true } } } as const;
 
 app.post("/api/auth/register", wrap(async (req, res) => {
-  const body = credentials.extend({ name: z.string().min(2).max(120) }).parse(req.body);
+  const body = credentials.extend({ name: z.string().min(2).max(120),
+    becomeAffiliate: z.boolean().default(false),
+    affiliateCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,20}$/, "Código de afiliado inválido").optional(),
+  }).parse(req.body);
   const email = body.email.toLowerCase();
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } }))
     throw new HttpError(409, "E-mail já cadastrado");
-  const user = await prisma.user.create({ data: { name: body.name, email, passwordHash: await hashPassword(body.password) } });
+  const code = body.becomeAffiliate
+    ? (body.affiliateCode ?? `LOJUNA${Math.random().toString(36).slice(2, 8).toUpperCase()}`) : null;
+  if (code && await prisma.affiliateProfile.findUnique({ where: { code }, select: { id: true } }))
+    throw new HttpError(409, "Código de afiliado já em uso");
+  const passwordHash = await hashPassword(body.password);
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({ data: { name: body.name, email, passwordHash } });
+    if (code) await tx.affiliateProfile.create({ data: { userId: created.id, code } });
+    return tx.user.findUniqueOrThrow({ where: { id: created.id }, include: profileInclude });
+  });
   res.status(201).json({ token: signToken({ userId: user.id, email: user.email, name: user.name }), user: publicUser(user) });
 }));
 
 app.post("/api/auth/login", wrap(async (req, res) => {
   const body = credentials.parse(req.body);
-  const user = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() }, include: profileInclude });
   // Comparação mesmo sem usuário evita revelar se o e-mail existe (timing/enumeração).
   const ok = await verifyPassword(body.password, user?.passwordHash ?? "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   if (!user || !ok) throw new HttpError(401, "E-mail ou senha inválidos");
@@ -51,10 +120,9 @@ app.post("/api/auth/login", wrap(async (req, res) => {
 }));
 
 app.get("/api/auth/me", requireAuth, wrap(async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.user!.userId },
-    include: { shop: { select: { id: true, name: true } }, affiliateProfile: { select: { code: true } } } });
+  const user = await prisma.user.findUnique({ where: { id: req.user!.userId }, include: profileInclude });
   if (!user) throw new HttpError(401, "Usuário não encontrado");
-  res.json({ ...publicUser(user), shop: user.shop, affiliateCode: user.affiliateProfile?.code ?? null });
+  res.json({ ...publicUser(user), affiliateCode: user.affiliateProfile?.code ?? null });
 }));
 
 app.get("/api/products", wrap(async (req, res) => {
@@ -125,7 +193,9 @@ app.post("/api/orders", requireAuth, wrap(async (req, res) => {
     }
 
     const created = await tx.order.create({ data: {
-      buyerId: body.buyerId, totalAmount: centsToMoney(totalCents), status: "PENDING_PAYMENT",
+      buyerId: body.buyerId, totalAmount: centsToMoney(totalCents + SHIPPING_CENTS),
+      shippingFee: centsToMoney(SHIPPING_CENTS), paymentMethod: body.paymentMethod,
+      cep: body.cep ?? null, addressNote: body.addressNote ?? null, status: "PENDING_PAYMENT",
       affiliateClickId: click?.id ?? null, items: { create: orderItems },
     }, include: { items: true } });
 
@@ -164,24 +234,40 @@ app.patch("/api/orders/:id/status", requireAuth, wrap(async (req, res) => {
     if (!canTransition(order.status, status as OrderStatus))
       throw new HttpError(409, `Transição inválida: ${order.status} -> ${status}`);
 
-    if (status === "PAID") {
-      for (const c of order.commissions.filter((c) => c.status === "PENDING")) {
-        await tx.affiliateCommission.update({ where: { id: c.id }, data: { status: "APPROVED" } });
-        await tx.affiliateProfile.update({ where: { id: c.affiliateId }, data: { balance: { increment: c.amount } } });
-      }
-    }
-    if (status === "CANCELLED") {
-      for (const item of order.items)
-        await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
-      for (const c of order.commissions.filter((c) => c.status === "PENDING" || c.status === "APPROVED")) {
-        if (c.status === "APPROVED")
-          await tx.affiliateProfile.update({ where: { id: c.affiliateId }, data: { balance: { decrement: c.amount } } });
-        await tx.affiliateCommission.update({ where: { id: c.id }, data: { status: "CANCELLED" } });
-      }
-    }
-    return tx.order.update({ where: { id }, data: { status: status as OrderStatus } });
+    return applyOrderStatus(tx, order, status as OrderStatus);
   });
   res.json(updated);
+}));
+
+
+// Webhook de pagamento (gateway ou simulado). Se PAYMENT_WEBHOOK_SECRET
+// estiver definido, exige o header x-webhook-secret correspondente.
+app.post("/api/payments/webhook", wrap(async (req, res) => {
+  const secret = process.env.PAYMENT_WEBHOOK_SECRET;
+  if (secret && req.headers["x-webhook-secret"] !== secret)
+    throw new HttpError(401, "Webhook não autorizado");
+  const body = z.object({
+    eventId: z.string().min(3).max(200), orderId: uuid,
+    status: z.enum(["PAID", "CANCELLED"]), provider: z.string().max(60).default("simulated"),
+  }).parse(req.body);
+  const result = await processPaymentWebhook({ ...body, payload: req.body });
+  res.json({ ok: true, duplicate: result.duplicate, decision: result.decision, order: result.order });
+}));
+
+// Botão dev "Simular Pix pago": só o comprador dono, só fora de produção
+// (ou com ALLOW_DEV_PAYMENT_SIMULATION=true). eventId determinístico
+// torna cliques repetidos idempotentes.
+app.post("/api/orders/:id/simulate-pix-payment", requireAuth, wrap(async (req, res) => {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEV_PAYMENT_SIMULATION !== "true")
+    throw new HttpError(403, "Simulação de pagamento desativada em produção");
+  const id = uuid.parse(req.params.id);
+  const order = await prisma.order.findUnique({ where: { id }, select: { buyerId: true, paymentMethod: true } });
+  if (!order) throw new HttpError(404, "Pedido não encontrado");
+  if (order.buyerId !== req.user!.userId) throw new HttpError(403, "Só o comprador pode simular o pagamento");
+  if (order.paymentMethod !== "PIX") throw new HttpError(422, "Pedido não é Pix");
+  const result = await processPaymentWebhook({ eventId: devPixEventId(id), orderId: id,
+    status: "PAID", provider: "dev-simulated-pix" });
+  res.json({ ok: true, duplicate: result.duplicate, decision: result.decision, order: result.order });
 }));
 
 app.get("/api/shops/:id/metrics", requireAuth, wrap(async (req, res) => {

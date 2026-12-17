@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { api, brl, DEMO, type Dashboard } from "../api";
-export default function AffiliateDashboard() {
+export default function AffiliateDashboard({ code = DEMO.affiliateCode }: { code?: string }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
-  const load = () => api<Dashboard>(`/affiliates/${DEMO.affiliateCode}/dashboard`).then(setData).catch((e: Error) => setError(e.message));
-  useEffect(() => { void load(); }, []);
+  const load = () => api<Dashboard>(`/affiliates/${code}/dashboard`).then(setData).catch((e: Error) => setError(e.message));
+  useEffect(() => { void load(); }, [code]);
   async function payout() {
     if (!data || Number(data.balance) <= 0) return;
-    try { await api(`/affiliates/${DEMO.affiliateCode}/payouts`, { method: "POST", body: JSON.stringify({ amount: Number(data.balance) }) }); await load(); }
+    try { await api(`/affiliates/${code}/payouts`, { method: "POST", body: JSON.stringify({ amount: Number(data.balance) }) }); await load(); }
     catch (e) { setError((e as Error).message); }
   }
   if (error) return <p className="text-red-600">{error}</p>;

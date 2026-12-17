@@ -37,3 +37,12 @@ test("GET /api/orders exige um escopo: comprador ou loja", () => {
   assert.throws(() => orderListWhere({}));
   assert.throws(() => orderListWhere({ buyerId: "b1", shopId: "s1" }));
 });
+
+import { webhookDecision, devPixEventId } from "../src/services/payments.js";
+test("webhook idempotente: evento repetido e PAID repetido não reprocessam", () => {
+  assert.equal(webhookDecision({ eventAlreadySeen: true, orderStatus: "PENDING_PAYMENT", targetStatus: "PAID" }), "duplicate_event");
+  assert.equal(webhookDecision({ eventAlreadySeen: false, orderStatus: "PAID", targetStatus: "PAID" }), "already_in_status");
+  assert.equal(webhookDecision({ eventAlreadySeen: false, orderStatus: "PENDING_PAYMENT", targetStatus: "PAID" }), "process");
+  assert.equal(webhookDecision({ eventAlreadySeen: false, orderStatus: "PAID", targetStatus: "CANCELLED" }), "process");
+  assert.equal(devPixEventId("abc"), "dev-pix-abc");
+});

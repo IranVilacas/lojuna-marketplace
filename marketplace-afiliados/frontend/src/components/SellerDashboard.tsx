@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   DELIVERED: "Entregue", CANCELLED: "Cancelado",
 };
 
-export default function SellerDashboard({ onCreated }: { onCreated: () => void }) {
+export default function SellerDashboard({ onCreated, shopId = DEMO.shopId }: { onCreated: () => void; shopId?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [metrics, setMetrics] = useState<{ unitsSold: number; revenue: string; products: number } | null>(null);
@@ -31,14 +31,14 @@ export default function SellerDashboard({ onCreated }: { onCreated: () => void }
   const load = useCallback(async () => {
     const [all, shopOrders, shopMetrics] = await Promise.allSettled([
       api<Product[]>("/products"), api<Order[]>("/orders?scope=seller"),
-      api<typeof metrics>(`/shops/${DEMO.shopId}/metrics`),
+      api<typeof metrics>(`/shops/${shopId}/metrics`),
     ]);
-    if (all.status === "fulfilled") setProducts(all.value.filter((p) => p.shop.id === DEMO.shopId));
+    if (all.status === "fulfilled") setProducts(all.value.filter((p) => p.shop.id === shopId));
     if (shopOrders.status === "fulfilled") setOrders(shopOrders.value);
     if (shopMetrics.status === "fulfilled") setMetrics(shopMetrics.value);
     const failed = [all, shopOrders].find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
     if (failed) setFeedback(`API indisponível: ${(failed.reason as Error).message}`);
-  }, []);
+  }, [shopId]);
   useEffect(() => { void load(); }, [load]);
 
   async function handleCreateProduct(e: React.FormEvent) {

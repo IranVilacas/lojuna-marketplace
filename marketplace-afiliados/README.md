@@ -55,3 +55,21 @@ RBAC/admin, refresh token/revogação, rate limit de login, webhook de gateway c
 cd backend && npm test && npm run typecheck
 cd frontend && npm run build
 ```
+
+
+## AuthModal, checkout e webhook Pix simulado
+
+- Login/cadastro pelo `AuthModal` (`/api/auth/login` e `/api/auth/register`,
+  com ativação de afiliado e código opcional no cadastro); JWT fica em
+  `localStorage` e vai como `Authorization: Bearer ...`.
+- Checkout do comprador (`BuyerCheckoutAndOrders`): Pix/cartão/boleto
+  simulados, CEP/complemento, frete fixo de R$ 14,90 (comissão só nos itens)
+  e histórico via `GET /api/orders?scope=buyer`.
+- Webhook idempotente: `POST /api/payments/webhook` com
+  `{ eventId, orderId, status: "PAID" | "CANCELLED" }` — `eventId` único em
+  `PaymentEvent`; repetição retorna `duplicate: true` sem recreditar comissão.
+  Se `PAYMENT_WEBHOOK_SECRET` estiver definido, exige header
+  `x-webhook-secret`.
+- Botão dev **Simular Pix pago** no histórico chama
+  `POST /api/orders/:id/simulate-pix-payment` (só o comprador, fora de
+  produção), com `eventId` determinístico `dev-pix-<orderId>`.

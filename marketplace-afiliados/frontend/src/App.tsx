@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Flame, LayoutDashboard, ShoppingCart, Store } from "lucide-react";
-import { api, brl, DEMO, getToken, loginDemo, setToken, type Product } from "./api";
+import { api, DEMO, getToken, getUser, setToken, type AuthUser, type Product } from "./api";
 import ProductGrid from "./components/ProductGrid";
 import AffiliateDashboard from "./components/AffiliateDashboard";
 import SellerDashboard from "./components/SellerDashboard";
+import AuthModal from "./components/AuthModal";
+import BuyerCheckoutAndOrders from "./components/BuyerCheckoutAndOrders";
 
 type Tab = "store" | "seller" | "affiliate" | "cart";
 interface CartItem { product: Product; quantity: number }
@@ -28,7 +30,9 @@ export default function App() {
   const [flashOnly, setFlashOnly] = useState(false);
   const [affiliateRef, setAffiliateRef] = useState<string | null>(readRef);
   const [notice, setNotice] = useState("");
-  const [logged, setLogged] = useState(Boolean(getToken()));
+  const [user, setUser] = useState<AuthUser | null>(getUser);
+  const [authOpen, setAuthOpen] = useState(false);
+  const logged = Boolean(getToken() && user);
 
   useEffect(() => { // captura ?ref=CODIGO&p=ID e registra o clique (last-click, 30 dias)
     const params = new URLSearchParams(window.location.search);
@@ -56,21 +60,11 @@ export default function App() {
   const setQty = (id: string, quantity: number) =>
     setCart((prev) => prev.map((i) => i.product.id === id ? { ...i, quantity } : i).filter((i) => i.quantity > 0));
 
-  async function checkout() {
-    try {
-      await api("/orders", { method: "POST", body: JSON.stringify({
-        affiliateCode: affiliateRef ?? undefined,
-        items: cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })) }) });
-      setNotice("Pedido realizado! Pagamento simulado — comissão do afiliado ficou pendente até a confirmação.");
-      setCart([]); setTab("store"); loadProducts();
-    } catch (e) { setNotice((e as Error).message); }
-  }
   async function copyLink(p: Product) {
-    const link = `${window.location.origin}/?ref=${DEMO.affiliateCode}&p=${p.id}`;
+    const link = `${window.location.origin}/?ref=${user?.affiliateProfile?.code ?? DEMO.affiliateCode}&p=${p.id}`;
     await navigator.clipboard.writeText(link).catch(() => undefined);
     setNotice(`Link de afiliado copiado: ${link}`);
   }
-  const total = cart.reduce((acc, i) => acc + Number(i.product.price) * i.quantity, 0);
   const nav = "flex items-center gap-1 hover:opacity-85";
 
   return (
@@ -81,11 +75,12 @@ export default function App() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar produtos e ofertas…"
             className="flex-1 min-w-[200px] max-w-xl px-4 py-2 rounded bg-white text-gray-800 outline-none" />
           <nav className="flex items-center gap-4 text-sm">
-            <button className={nav} onClick={async () => { try { await loginDemo("loja@lojuna.demo"); setLogged(true); } catch(e){ setNotice((e as Error).message); } setTab("seller"); }}><Store size={18}/> Vender</button>
-            <button className={nav} onClick={async () => { try { await loginDemo("parceiro@lojuna.demo"); setLogged(true); } catch(e){ setNotice((e as Error).message); } setTab("affiliate"); }}><LayoutDashboard size={18}/> Afiliados</button>
+            <button className={nav} onClick={() => logged ? setTab("seller") : setAuthOpen(true)}><Store size={18}/> Vender</button>
+            <button className={nav} onClick={() => logged ? setTab("affiliate") : setAuthOpen(true)}><LayoutDashboard size={18}/> Afiliados</button>
             {logged
-              ? <button className={nav} onClick={() => { setToken(null); setLogged(false); setNotice("Sessão encerrada."); }}>Sair</button>
-              : <button className={nav} onClick={async () => { try { await loginDemo("comprador@lojuna.demo"); setLogged(true); setNotice("Logado como comprador demo (JWT). Para vender/afiliado, entre com loja@ ou parceiro@lojuna.demo."); } catch (e) { setNotice((e as Error).message); } }}>Entrar (demo)</button>}
+              ? <><span className="hidden sm:inline">Olá, {user!.name.split(" ")[0]}</span>
+                  <button className={nav} onClick={() => { setToken(null); setUser(null); setNotice("Sessão encerrada."); }}>Sair</button></>
+              : <button className={nav} onClick={() => setAuthOpen(true)}>Entrar</button>}
             <button className="flex items-center gap-1 bg-orange-700 px-3 py-1.5 rounded" onClick={() => setTab("cart")}>
               <ShoppingCart size={18}/> ({cart.reduce((a, b) => a + b.quantity, 0)})</button>
           </nav>
@@ -103,29 +98,17 @@ export default function App() {
           </div>
           <ProductGrid products={products} onAdd={addToCart} onCopyLink={copyLink} />
         </>)}
-        {tab === "seller" && <SellerDashboard onCreated={loadProducts} />}
-        {tab === "affiliate" && <AffiliateDashboard />}
+        {tab === "seller" && <SellerDashboard onCreated={loadProducts} shopId={user?.shop?.id} />}
+        {tab === "affiliate" && <AffiliateDashboard code={user?.affiliateProfile?.code} />}
         {tab === "cart" && (
-          <section className="bg-white p-6 rounded shadow-sm max-w-2xl mx-auto">
-            <h2 className="text-xl font-bold mb-4">Seu carrinho</h2>
-            {!cart.length ? <p className="text-gray-500">Carrinho vazio.</p> : (<>
-              {cart.map((item) => (
-                <div key={item.product.id} className="flex justify-between items-center border-b py-3 gap-3">
-                  <div><p className="font-medium">{item.product.title}</p><p className="text-sm text-gray-500">{brl(item.product.price)} un.</p></div>
-                  <div className="flex items-center gap-2">
-                    <button className="border rounded px-2" onClick={() => setQty(item.product.id, item.quantity - 1)}>−</button>
-                    <span>{item.quantity}</span>
-                    <button className="border rounded px-2" onClick={() => setQty(item.product.id, Math.min(item.quantity + 1, item.product.stock))}>+</button>
-                  </div>
-                  <strong className="text-orange-600">{brl(Number(item.product.price) * item.quantity)}</strong>
-                </div>))}
-              <div className="flex justify-between mt-6 text-lg font-bold"><span>Total</span><span className="text-orange-600">{brl(total)}</span></div>
-              <button onClick={checkout} className="w-full mt-4 bg-orange-600 hover:bg-orange-700 text-white py-3 rounded font-bold">
-                Finalizar pedido (pagamento simulado)</button>
-            </>)}
-          </section>
+          <BuyerCheckoutAndOrders cart={cart} affiliateCode={affiliateRef}
+            onClearCart={() => setCart([])} onSetQty={setQty}
+            onRequireAuth={() => setAuthOpen(true)} onOrdered={loadProducts} />
         )}
       </main>
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)}
+        onAuthenticated={(_token, u) => { setUser(u); setNotice(`Bem-vindo, ${u.name}!` +
+          (u.affiliateProfile ? ` Seu código de afiliado: ${u.affiliateProfile.code}.` : "")); }} />
     </div>
   );
 }
