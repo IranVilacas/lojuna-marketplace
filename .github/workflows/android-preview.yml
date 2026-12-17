@@ -31,9 +31,17 @@ jobs:
       - name: Ensure placeholder icons (if missing)
         run: |
           mkdir -p assets
-          for f in assets/icon.png assets/adaptive-icon.png assets/splash-icon.png assets/favicon.png; do
-            [ -f "$f" ] || echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=' | base64 -d > "$f"
-          done
+          python3 - <<'PY'
+          import os, struct, zlib
+          def chunk(t, d):
+              return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+          w = h = 1024
+          raw = b''.join(b'\x00' + b'\x00\x80\xff\xff' * w for _ in range(h))
+          data = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+          for f in ['assets/icon.png', 'assets/adaptive-icon.png', 'assets/splash-icon.png', 'assets/favicon.png']:
+              if not os.path.exists(f):
+                  open(f, 'wb').write(data)
+          PY
 
       - name: Expo prebuild (Android)
         run: npx expo prebuild --platform android --clean
