@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Lojuna",
+    "slug": "lojuna-marketplace",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "lojuna",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0f766e"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.lojuna.app"
+    },
+    "android": {
+      "package": "br.com.lojuna.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f766e"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}

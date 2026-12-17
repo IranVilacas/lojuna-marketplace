@@ -1,0 +1,18 @@
+import { test } from 'node:test'; import assert from 'node:assert';
+import { PRODUCTS, addToCart, cartTotals, checkout, discountPct, searchProducts, validateAddress } from '../src/domain';
+test('catálogo tem 12 produtos',()=>assert.equal(PRODUCTS.length,12));
+test('busca sem acento',()=>assert.ok(searchProducts('fone bluetooth').length>=1));
+test('busca por categoria',()=>assert.ok(searchProducts('','Games').every(p=>p.category==='Games')));
+test('ordenar menor preço',()=>{const l=searchProducts('','Todos','menor');assert.ok(l[0].price<=l[1].price);});
+test('desconto',()=>assert.equal(discountPct(PRODUCTS[0]),37));
+test('adicionar e somar carrinho',()=>{let c=addToCart([],'p1');c=addToCart(c,'p1');assert.equal(c[0].qty,2);});
+test('respeita estoque',()=>{const c=addToCart([],'p12',999);assert.equal(c[0].qty,7);});
+test('remover com qty negativa',()=>{let c=addToCart([],'p1');c=addToCart(c,'p1',-1);assert.equal(c.length,0);});
+test('cupom 10%',()=>{const t=cartTotals([{productId:'p3',qty:1}],'BEMVINDO10');assert.equal(t.discount,37.99);});
+test('frete grátis acima de 199',()=>assert.equal(cartTotals([{productId:'p4',qty:1}]).shipping,0));
+test('frete cobrado abaixo do mínimo',()=>assert.equal(cartTotals([{productId:'p6',qty:1}]).shipping,19.9));
+test('checkout simulado',()=>{const o=checkout([{productId:'p1',qty:1}],'Pix');assert.match(o.id,/^LJ/);assert.equal(o.status,'confirmado (simulado)');});
+test('checkout vazio falha',()=>assert.throws(()=>checkout([],'Pix')));
+test('pagamento inválido falha',()=>assert.throws(()=>checkout([{productId:'p1',qty:1}],'Cheque')));
+test('endereço válido',()=>assert.deepEqual(validateAddress('Iran Vilacas','28890-000','Rua A, 123, Centro'),[]));
+test('endereço inválido',()=>assert.ok(validateAddress('I','123','x').length===3));
