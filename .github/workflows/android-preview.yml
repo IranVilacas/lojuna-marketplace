@@ -28,6 +28,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Ensure placeholder icons (if missing)
+        run: |
+          mkdir -p assets
+          for f in assets/icon.png assets/adaptive-icon.png assets/splash-icon.png assets/favicon.png; do
+            [ -f "$f" ] || echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=' | base64 -d > "$f"
+          done
+
       - name: Expo prebuild (Android)
         run: npx expo prebuild --platform android --clean
 
