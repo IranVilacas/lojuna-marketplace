@@ -812,6 +812,19 @@ export default function App() {
         <Text style={styles.logo}>🛍️ Lojuna</Text>
         <Text style={styles.headerSub}>compradora demo: Maria · pagamentos simulados</Text>
       </View>
+      <View style={styles.topMenu}>
+        {tabs.map((t) => (
+          <TouchableOpacity key={t.id}
+            style={[styles.tabBtn, tab === t.id && !detailId && styles.tabBtnActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: tab === t.id && !detailId }}
+            onPress={() => { setTab(t.id); setDetailId(null); }}>
+            <Text style={[styles.tabText, tab === t.id && !detailId && styles.tabTextActive]}>
+              {t.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
       {msg ? (
         <TouchableOpacity onPress={() => setMsg('')}>
           <Text style={styles.toast}>{msg} ✕</Text>
@@ -828,16 +841,6 @@ export default function App() {
           </>
         )}
       </ScrollView>
-      <View style={styles.tabBar}>
-        {tabs.map((t) => (
-          <TouchableOpacity key={t.id} style={styles.tabBtn}
-            onPress={() => { setTab(t.id); setDetailId(null); }}>
-            <Text style={[styles.tabText, tab === t.id && !detailId && styles.tabTextActive]}>
-              {t.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
     </SafeAreaView>
   );
 }
@@ -950,11 +953,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#ede9fe', color: '#6d28d9', borderRadius: 10, padding: 12,
     fontSize: 13, marginTop: 10,
   },
-  tabBar: {
-    flexDirection: 'row', backgroundColor: '#fff', borderTopColor: '#ddd6fe',
-    borderTopWidth: 1, paddingVertical: 8,
+  topMenu: {
+    flexDirection: 'row', backgroundColor: '#fff', borderBottomColor: '#ddd6fe',
+    borderBottomWidth: 1, paddingHorizontal: 6, paddingVertical: 6, gap: 2,
   },
-  tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  tabText: { color: '#64748b', fontSize: 12, fontWeight: '600' },
+  tabBtn: {
+    flex: 1, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 8, paddingHorizontal: 2, borderRadius: 999,
+  },
+  tabBtnActive: { backgroundColor: '#ede9fe' },
+  tabText: { color: '#64748b', fontSize: 11, fontWeight: '600', textAlign: 'center' },
   tabTextActive: { color: DARK, fontWeight: '800' },
 });
