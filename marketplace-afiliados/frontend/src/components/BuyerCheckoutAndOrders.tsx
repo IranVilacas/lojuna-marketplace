@@ -93,11 +93,11 @@ export default function BuyerCheckoutAndOrders({
     } finally { setSubmitting(false); }
   }
 
-  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-orange-500";
+  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-violet-500";
   const label = "block text-xs font-semibold text-gray-600 mb-1";
   const payBtn = (m: PaymentMethod) =>
     `flex items-center justify-center gap-2 py-2.5 px-3 rounded-sm border text-xs font-bold ${
-      paymentMethod === m ? "border-orange-600 bg-orange-50 text-orange-700"
+      paymentMethod === m ? "border-violet-600 bg-violet-50 text-violet-700"
         : "border-gray-200 text-gray-600 hover:bg-gray-50"}`;
 
   return (
@@ -111,7 +111,7 @@ export default function BuyerCheckoutAndOrders({
       <section className="bg-white p-6 rounded-sm shadow grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center gap-2 text-xl font-bold text-gray-800">
-            <ShoppingBag className="w-6 h-6 text-orange-600" /> Checkout do Pedido
+            <ShoppingBag className="w-6 h-6 text-violet-600" /> Checkout do Pedido
           </div>
           {cart.length === 0 ? (
             <p className="text-sm text-gray-500 py-4">
@@ -132,7 +132,7 @@ export default function BuyerCheckoutAndOrders({
                     <button type="button" className="border rounded px-2"
                       onClick={() => onSetQty(item.product.id, Math.min(item.quantity + 1, item.product.stock))}>+</button>
                   </div>
-                  <span className="font-bold text-sm text-orange-600 shrink-0">
+                  <span className="font-bold text-sm text-violet-600 shrink-0">
                     {brl(Number(item.product.price) * item.quantity)}
                   </span>
                 </div>
@@ -171,11 +171,11 @@ export default function BuyerCheckoutAndOrders({
           </form>
         </div>
 
-        <div className="bg-orange-50/50 border border-orange-200 rounded-sm p-4 flex flex-col justify-between">
+        <div className="bg-violet-50/50 border border-violet-200 rounded-sm p-4 flex flex-col justify-between">
           <div className="space-y-3 text-sm">
             <h3 className="font-bold text-gray-800 text-base">Resumo do Pedido</h3>
             {affiliateCode && (
-              <div className="flex items-center gap-1.5 text-xs bg-white border border-orange-200 text-orange-800 px-2.5 py-1.5 rounded-sm">
+              <div className="flex items-center gap-1.5 text-xs bg-white border border-violet-200 text-violet-800 px-2.5 py-1.5 rounded-sm">
                 <Tag className="w-3.5 h-3.5 shrink-0" />
                 <span>Afiliado aplicado: <strong>{affiliateCode}</strong></span>
               </div>
@@ -183,11 +183,11 @@ export default function BuyerCheckoutAndOrders({
             <div className="flex justify-between text-gray-600"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
             <div className="flex justify-between text-gray-600"><span>Frete estimado</span><span>{brl(shippingFee)}</span></div>
             <div className="border-t pt-3 flex justify-between font-bold text-base text-gray-900">
-              <span>Total</span><span className="text-orange-600">{brl(total)}</span>
+              <span>Total</span><span className="text-violet-600">{brl(total)}</span>
             </div>
           </div>
           <button type="submit" form="checkout-form" disabled={submitting || cart.length === 0}
-            className="w-full mt-6 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold py-3 rounded-sm text-sm transition">
+            className="w-full mt-6 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold py-3 rounded-sm text-sm transition">
             {submitting ? "Finalizando..." : "Confirmar Pedido"}
           </button>
         </div>
@@ -196,15 +196,15 @@ export default function BuyerCheckoutAndOrders({
       <section className="bg-white p-6 rounded-sm shadow">
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2 text-xl font-bold text-gray-800">
-            <PackageCheck className="w-6 h-6 text-orange-600" /> Meus Pedidos
+            <PackageCheck className="w-6 h-6 text-violet-600" /> Meus Pedidos
           </div>
           <button type="button" onClick={() => void fetchOrders()}
-            className="text-xs font-semibold text-orange-600 hover:underline">Atualizar lista</button>
+            className="text-xs font-semibold text-violet-600 hover:underline">Atualizar lista</button>
         </div>
         {!getToken() ? (
           <p className="text-sm text-gray-500">
             Entre na sua conta para ver seus pedidos.{" "}
-            <button type="button" onClick={onRequireAuth} className="text-orange-600 font-semibold hover:underline">Entrar</button>
+            <button type="button" onClick={onRequireAuth} className="text-violet-600 font-semibold hover:underline">Entrar</button>
           </p>
         ) : loadingOrders ? (
           <p className="text-sm text-gray-500">Carregando pedidos...</p>
@@ -232,7 +232,7 @@ export default function BuyerCheckoutAndOrders({
                   </div>
                   <div className="text-right">
                     <span className="text-xs text-gray-500 block">Total</span>
-                    <span className="font-bold text-orange-600 text-base">{brl(order.totalAmount)}</span>
+                    <span className="font-bold text-violet-600 text-base">{brl(order.totalAmount)}</span>
                     {order.status === "PENDING_PAYMENT" && (order.paymentMethod ?? "PIX") === "PIX" && (
                       <button type="button" disabled={simulating === order.id}
                         onClick={() => void simulatePix(order)}

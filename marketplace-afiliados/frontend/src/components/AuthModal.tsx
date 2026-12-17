@@ -50,13 +50,13 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModa
     }
   }
 
-  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-orange-500";
+  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-violet-500";
   const label = "block text-xs font-semibold text-gray-600 mb-1";
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-md rounded-sm shadow-xl overflow-hidden">
-        <div className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-5 py-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-violet-700 via-fuchsia-600 to-pink-500 text-white px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-lg">
             {mode === "login" ? <LogIn className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
             {mode === "login" ? "Entrar na Conta" : "Criar Conta na Lojuna"}
@@ -71,7 +71,7 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModa
             <button key={m} type="button"
               onClick={() => { setMode(m); setError(null); }}
               className={`py-3 transition ${mode === m
-                ? "text-orange-600 border-b-2 border-orange-600 bg-orange-50/40"
+                ? "text-violet-600 border-b-2 border-violet-600 bg-violet-50/40"
                 : "text-gray-500 hover:text-gray-700"}`}>
               {m === "login" ? "Entrar" : "Cadastrar"}
             </button>
@@ -103,11 +103,11 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModa
           </div>
 
           {mode === "register" && (
-            <div className="bg-orange-50/70 border border-orange-200 rounded-sm p-3 space-y-2.5">
+            <div className="bg-violet-50/70 border border-violet-200 rounded-sm p-3 space-y-2.5">
               <label className="flex items-center gap-2 text-xs font-semibold text-gray-800 cursor-pointer">
                 <input type="checkbox" checked={becomeAffiliate}
-                  onChange={(e) => setBecomeAffiliate(e.target.checked)} className="accent-orange-600 w-4 h-4" />
-                <Sparkles className="w-4 h-4 text-orange-600" />
+                  onChange={(e) => setBecomeAffiliate(e.target.checked)} className="accent-violet-600 w-4 h-4" />
+                <Sparkles className="w-4 h-4 text-violet-600" />
                 Também quero participar do Programa de Afiliados
               </label>
               {becomeAffiliate && (
@@ -118,14 +118,14 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated }: AuthModa
                   <input type="text" maxLength={20} value={affiliateCode}
                     onChange={(e) => setAffiliateCode(e.target.value.toUpperCase())}
                     placeholder="EX.: MEUCODIGO10"
-                    className="w-full bg-white border rounded-sm px-3 py-1.5 text-xs uppercase outline-none focus:border-orange-500" />
+                    className="w-full bg-white border rounded-sm px-3 py-1.5 text-xs uppercase outline-none focus:border-violet-500" />
                 </div>
               )}
             </div>
           )}
 
           <button type="submit" disabled={loading}
-            className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-sm text-sm transition">
+            className="w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-sm text-sm transition">
             {loading ? "Processando..." : mode === "login" ? "Entrar" : "Criar Conta e Entrar"}
           </button>
           <p className="text-[11px] text-gray-500 text-center">

@@ -76,15 +76,15 @@ export default function SellerDashboard({ onCreated, shopId = DEMO.shopId }: { o
     } catch (err) { setFeedback(`Erro: ${(err as Error).message}`); }
   }
 
-  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-orange-500";
+  const input = "w-full border rounded-sm px-3 py-2 text-sm outline-none focus:border-violet-500";
   const label = "block text-xs font-semibold text-gray-600 mb-1";
   return (
     <div className="space-y-8">
-      {feedback && <div className="bg-orange-50 border border-orange-300 text-orange-900 px-4 py-3 rounded-sm text-sm font-medium">{feedback}</div>}
+      {feedback && <div className="bg-violet-50 border border-violet-300 text-violet-900 px-4 py-3 rounded-sm text-sm font-medium">{feedback}</div>}
       {metrics && <p className="text-sm text-gray-600">{metrics.products} produtos · {metrics.unitsSold} unidades vendidas · receita {brl(metrics.revenue)}</p>}
       <section className="bg-white p-6 rounded-sm shadow">
         <h2 className="flex items-center gap-2 text-xl font-bold text-gray-800 mb-5">
-          <PackagePlus className="w-6 h-6 text-orange-600" /> Cadastrar Produto e Comissão de Afiliado</h2>
+          <PackagePlus className="w-6 h-6 text-violet-600" /> Cadastrar Produto e Comissão de Afiliado</h2>
         <form onSubmit={handleCreateProduct} className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div><label className={label}>Nome do Produto *</label>
             <input className={input} required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Fone Bluetooth Sem Fio TWS" /></div>
@@ -102,16 +102,16 @@ export default function SellerDashboard({ onCreated, shopId = DEMO.shopId }: { o
             <textarea className={input} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Detalhes técnicos, garantia, envio…" /></div>
           <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 pt-2">
             <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={isFlashSale} onChange={(e) => setIsFlashSale(e.target.checked)} className="accent-orange-600 w-4 h-4" />
-              <Flame className="w-4 h-4 text-orange-600" /> Marcar como Oferta Relâmpago</label>
-            <button type="submit" disabled={loading} className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-sm text-sm">
+              <input type="checkbox" checked={isFlashSale} onChange={(e) => setIsFlashSale(e.target.checked)} className="accent-violet-600 w-4 h-4" />
+              <Flame className="w-4 h-4 text-violet-600" /> Marcar como Oferta Relâmpago</label>
+            <button type="submit" disabled={loading} className="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-semibold px-6 py-2.5 rounded-sm text-sm">
               {loading ? "Salvando…" : "Publicar Produto"}</button>
           </div>
         </form>
       </section>
       <section className="bg-white p-6 rounded-sm shadow">
         <h2 className="flex items-center gap-2 text-xl font-bold text-gray-800 mb-4">
-          <ClipboardList className="w-6 h-6 text-orange-600" /> Pedidos Recebidos</h2>
+          <ClipboardList className="w-6 h-6 text-violet-600" /> Pedidos Recebidos</h2>
         {orders.length === 0 ? (
           <p className="text-sm text-gray-500">Nenhum pedido recebido ainda. Faça uma compra na vitrine para testar o ciclo completo.</p>
         ) : (
@@ -125,12 +125,12 @@ export default function SellerDashboard({ onCreated, shopId = DEMO.shopId }: { o
                 <td className="py-3 pr-4 font-mono text-xs">#{order.id.slice(0, 8)}</td>
                 <td className="py-3 pr-4 text-xs">{order.items.filter((i) => i.product.shopId === DEMO.shopId)
                   .map((i) => `${i.quantity}× ${i.product.title}`).join(", ")}</td>
-                <td className="py-3 pr-4 font-semibold text-orange-600">{brl(order.totalAmount)}</td>
+                <td className="py-3 pr-4 font-semibold text-violet-600">{brl(order.totalAmount)}</td>
                 <td className="py-3 pr-4"><span className="px-2 py-1 rounded-sm text-xs font-semibold bg-gray-100 text-gray-800">{STATUS_LABEL[order.status]}</span></td>
                 <td className="py-3">
                   <select value={order.status} disabled={NEXT[order.status].length === 0}
                     onChange={(e) => void handleStatusChange(order.id, e.target.value as OrderStatus)}
-                    className="border rounded-sm px-2.5 py-1.5 text-xs bg-white outline-none focus:border-orange-500 disabled:opacity-50">
+                    className="border rounded-sm px-2.5 py-1.5 text-xs bg-white outline-none focus:border-violet-500 disabled:opacity-50">
                     {ORDER_STATUSES.map((st) => (
                       <option key={st} value={st} disabled={st !== order.status && !NEXT[order.status].includes(st)}>{STATUS_LABEL[st]}</option>))}
                   </select></td>
@@ -148,7 +148,7 @@ export default function SellerDashboard({ onCreated, shopId = DEMO.shopId }: { o
                 <p className="text-xs text-gray-500">{brl(p.price)} · Estoque: {p.stock}</p>
                 <p className="text-xs text-green-700 font-medium">Comissão: {(Number(p.commissionRate) * 100).toFixed(0)}%</p>
               </div>
-              {p.isFlashSale && <span className="text-[10px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-sm shrink-0">RELÂMPAGO</span>}
+              {p.isFlashSale && <span className="text-[10px] font-bold bg-violet-100 text-violet-700 px-2 py-0.5 rounded-sm shrink-0">RELÂMPAGO</span>}
             </div>))}
         </div>
       </section>

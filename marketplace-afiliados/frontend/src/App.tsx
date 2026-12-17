@@ -69,7 +69,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-gray-800">
-      <header className="bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow">
+      <header className="bg-gradient-to-r from-violet-700 via-fuchsia-600 to-pink-500 text-white shadow">
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center gap-4">
           <button onClick={() => setTab("store")} className="flex items-center gap-2 font-bold text-2xl"><Store/> Lojuna</button>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar produtos e ofertas…"
@@ -81,18 +81,18 @@ export default function App() {
               ? <><span className="hidden sm:inline">Olá, {user!.name.split(" ")[0]}</span>
                   <button className={nav} onClick={() => { setToken(null); setUser(null); setNotice("Sessão encerrada."); }}>Sair</button></>
               : <button className={nav} onClick={() => setAuthOpen(true)}>Entrar</button>}
-            <button className="flex items-center gap-1 bg-orange-700 px-3 py-1.5 rounded" onClick={() => setTab("cart")}>
+            <button className="flex items-center gap-1 bg-violet-700 px-3 py-1.5 rounded" onClick={() => setTab("cart")}>
               <ShoppingCart size={18}/> ({cart.reduce((a, b) => a + b.quantity, 0)})</button>
           </nav>
         </div>
-        {affiliateRef && <p className="bg-orange-800/40 text-xs text-center py-1">Você acessou via indicação do afiliado <strong>{affiliateRef}</strong> (válido por 30 dias)</p>}
+        {affiliateRef && <p className="bg-violet-800/40 text-xs text-center py-1">Você acessou via indicação do afiliado <strong>{affiliateRef}</strong> (válido por 30 dias)</p>}
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {notice && <p className="mb-4 bg-white border border-orange-300 text-sm rounded px-4 py-2">{notice}</p>}
+        {notice && <p className="mb-4 bg-white border border-violet-300 text-sm rounded px-4 py-2">{notice}</p>}
         {tab === "store" && (<>
           <div className="flex items-center justify-between mb-4">
-            <h1 className="flex items-center gap-2 text-orange-600 font-bold text-xl"><Flame/> Ofertas em destaque</h1>
+            <h1 className="flex items-center gap-2 text-violet-600 font-bold text-xl"><Flame/> Ofertas em destaque</h1>
             <label className="text-sm flex gap-2 items-center"><input type="checkbox" checked={flashOnly}
               onChange={(e) => setFlashOnly(e.target.checked)} /> Só ofertas relâmpago</label>
           </div>

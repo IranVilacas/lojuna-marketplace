@@ -19,8 +19,8 @@ export default function AffiliateDashboard({ code = DEMO.affiliateCode }: { code
       <h2 className="text-xl font-bold mb-4">Painel do Afiliado ({data.code})</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {cards.map(([label, value]) => (
-          <div key={label} className="bg-orange-50 p-4 rounded border border-orange-200">
-            <p className="text-xs text-gray-600">{label}</p><p className="text-2xl font-bold text-orange-600">{value}</p>
+          <div key={label} className="bg-violet-50 p-4 rounded border border-violet-200">
+            <p className="text-xs text-gray-600">{label}</p><p className="text-2xl font-bold text-violet-600">{value}</p>
           </div>))}
       </div>
       <button onClick={payout} disabled={Number(data.balance) <= 0}

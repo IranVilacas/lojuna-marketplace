@@ -1,6 +1,6 @@
 # 🛍️ Lojuna — Marketplace + Afiliados (Android, iOS e Web)
 
-Marketplace **original** estilo Shopee (identidade, nome e produtos fictícios
+Marketplace **original** estilo Shopee (identidade violeta/magenta, nome e produtos fictícios
 próprios — sem copiar marca de nenhuma loja), com compra e venda de produtos
 e **programa completo de afiliados**. Compra **simulada**: nenhum pagamento
 ou entrega real.

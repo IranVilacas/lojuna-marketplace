@@ -1,6 +1,6 @@
 # Lojuna — Arquitetura (marketplace + afiliados)
 
-Identidade própria (nome, cores laranja/branco e produtos fictícios), sem
+Identidade própria (nome, cores violeta/magenta/branco e produtos fictícios), sem
 copiar marca, textos ou ativos de nenhuma loja existente. Pagamentos são
 **simulados** — nenhum dinheiro real se move.
 

@@ -1,7 +1,7 @@
 /**
  * Lojuna — marketplace + programa de afiliados (Expo: Android, iOS e web).
  *
- * Identidade própria, laranja/branco, produtos fictícios e pagamentos
+ * Identidade própria, violeta/magenta/branco, produtos fictícios e pagamentos
  * simulados. Toda a regra de negócio vive em src/marketplace.ts; esta tela
  * só consome a classe Marketplace.
  *
@@ -264,7 +264,7 @@ export default function App() {
     <View>
       <TextInput
         style={styles.search} value={query} onChangeText={setQuery}
-        placeholder="Buscar produtos, categorias e lojas…" placeholderTextColor="#9a3412"
+        placeholder="Buscar produtos, categorias e lojas…" placeholderTextColor="#6d28d9"
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowScroll}>
         {CATEGORIES.map((c) => (
@@ -842,46 +842,46 @@ export default function App() {
   );
 }
 
-const ORANGE = '#f97316';
-const DARK = '#ea580c';
+const PRIMARY = '#7c3aed';
+const DARK = '#5b21b6';
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#fff7ed' },
-  header: { backgroundColor: ORANGE, paddingHorizontal: 16, paddingVertical: 14 },
+  safe: { flex: 1, backgroundColor: '#faf5ff' },
+  header: { backgroundColor: PRIMARY, paddingHorizontal: 16, paddingVertical: 14 },
   logo: { color: '#fff', fontSize: 26, fontWeight: '800' },
-  headerSub: { color: '#ffedd5', fontSize: 12, marginTop: 2 },
+  headerSub: { color: '#ede9fe', fontSize: 12, marginTop: 2 },
   toast: {
-    backgroundColor: '#431407', color: '#fff', paddingHorizontal: 16,
+    backgroundColor: '#2e1065', color: '#fff', paddingHorizontal: 16,
     paddingVertical: 10, fontSize: 13,
   },
   content: { flex: 1 },
   contentInner: { padding: 14, paddingBottom: 32 },
   search: {
-    backgroundColor: '#fff', borderColor: '#fed7aa', borderWidth: 1,
+    backgroundColor: '#fff', borderColor: '#ddd6fe', borderWidth: 1,
     borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15,
   },
   rowScroll: { marginVertical: 10 },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6, alignItems: 'center' },
   chip: {
-    backgroundColor: '#fff', borderColor: '#fed7aa', borderWidth: 1,
+    backgroundColor: '#fff', borderColor: '#ddd6fe', borderWidth: 1,
     borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8,
   },
-  chipActive: { backgroundColor: ORANGE, borderColor: DARK },
-  chipText: { color: '#9a3412', fontSize: 13, fontWeight: '600' },
+  chipActive: { backgroundColor: PRIMARY, borderColor: DARK },
+  chipText: { color: '#6d28d9', fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: '#fff' },
-  section: { fontSize: 18, fontWeight: '800', color: '#431407', marginTop: 18, marginBottom: 8 },
-  muted: { color: '#78716c', fontSize: 12, marginVertical: 2 },
-  body: { color: '#292524', fontSize: 14, marginVertical: 3 },
+  section: { fontSize: 18, fontWeight: '800', color: '#2e1065', marginTop: 18, marginBottom: 8 },
+  muted: { color: '#64748b', fontSize: 12, marginVertical: 2 },
+  body: { color: '#1e1b4b', fontSize: 14, marginVertical: 3 },
   error: { color: '#dc2626', fontSize: 13, marginVertical: 2 },
   link: { color: DARK, fontWeight: '700', fontSize: 14, marginVertical: 4 },
   flashBox: {
-    backgroundColor: '#fff', borderColor: '#fdba74', borderWidth: 1,
+    backgroundColor: '#fff', borderColor: '#c4b5fd', borderWidth: 1,
     borderRadius: 16, padding: 12, marginTop: 6,
   },
-  flashTitle: { fontSize: 16, fontWeight: '800', color: DARK, marginBottom: 10 },
+  flashTitle: { fontSize: 16, fontWeight: '800', color: '#db2777', marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: {
     backgroundColor: '#fff', borderRadius: 14, padding: 10,
-    width: '48%', flexGrow: 1, borderColor: '#ffedd5', borderWidth: 1,
+    width: '48%', flexGrow: 1, borderColor: '#ede9fe', borderWidth: 1,
   },
   cardWide: { width: 200, marginRight: 10 },
   thumb: {
@@ -889,31 +889,31 @@ const styles = StyleSheet.create({
   },
   thumbEmoji: { fontSize: 44 },
   badge: {
-    position: 'absolute', top: 6, left: 6, backgroundColor: '#dc2626', color: '#fff',
+    position: 'absolute', top: 6, left: 6, backgroundColor: '#db2777', color: '#fff',
     fontSize: 11, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6,
     overflow: 'hidden',
   },
-  cardName: { fontSize: 13, fontWeight: '600', color: '#292524', marginTop: 8, minHeight: 34 },
-  oldPrice: { color: '#a8a29e', fontSize: 12, textDecorationLine: 'line-through', marginTop: 4 },
+  cardName: { fontSize: 13, fontWeight: '600', color: '#1e1b4b', marginTop: 8, minHeight: 34 },
+  oldPrice: { color: '#94a3b8', fontSize: 12, textDecorationLine: 'line-through', marginTop: 4 },
   price: { color: DARK, fontSize: 17, fontWeight: '800', marginVertical: 2 },
   freeShip: { color: '#16a34a', fontSize: 12, fontWeight: '700', marginVertical: 2 },
   smallBtn: {
-    backgroundColor: ORANGE, borderRadius: 10, paddingVertical: 8,
+    backgroundColor: PRIMARY, borderRadius: 10, paddingVertical: 8,
     paddingHorizontal: 12, alignItems: 'center', marginTop: 8, alignSelf: 'flex-start',
   },
   smallBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   primaryBtn: {
-    backgroundColor: DARK, borderRadius: 12, paddingVertical: 14,
+    backgroundColor: '#db2777', borderRadius: 12, paddingVertical: 14,
     alignItems: 'center', marginTop: 12,
   },
   primaryBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   secondaryBtn: {
-    backgroundColor: '#fff', borderColor: ORANGE, borderWidth: 1.5, borderRadius: 12,
+    backgroundColor: '#fff', borderColor: PRIMARY, borderWidth: 1.5, borderRadius: 12,
     paddingVertical: 12, alignItems: 'center', marginTop: 10,
   },
   secondaryBtnText: { color: DARK, fontWeight: '800', fontSize: 14 },
   input: {
-    backgroundColor: '#fff', borderColor: '#fed7aa', borderWidth: 1, borderRadius: 10,
+    backgroundColor: '#fff', borderColor: '#ddd6fe', borderWidth: 1, borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginVertical: 5,
   },
   priceInput: { width: 130, marginVertical: 0 },
@@ -921,40 +921,40 @@ const styles = StyleSheet.create({
   detailBox: { backgroundColor: '#fff', borderRadius: 16, padding: 16 },
   detailThumb: { height: 200, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   detailEmoji: { fontSize: 96 },
-  detailName: { fontSize: 20, fontWeight: '800', color: '#292524', marginTop: 12 },
+  detailName: { fontSize: 20, fontWeight: '800', color: '#1e1b4b', marginTop: 12 },
   detailPrice: { color: DARK, fontSize: 24, fontWeight: '800', marginVertical: 4 },
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 },
   qtyBtn: {
-    backgroundColor: '#ffedd5', borderRadius: 8, width: 34, height: 34,
+    backgroundColor: '#ede9fe', borderRadius: 8, width: 34, height: 34,
     alignItems: 'center', justifyContent: 'center',
   },
   qtyBtnText: { color: DARK, fontSize: 18, fontWeight: '800' },
   reviewBox: {
-    backgroundColor: '#fff7ed', borderRadius: 10, padding: 10, marginVertical: 4,
+    backgroundColor: '#faf5ff', borderRadius: 10, padding: 10, marginVertical: 4,
   },
   lineBox: {
     backgroundColor: '#fff', borderRadius: 14, padding: 12, marginVertical: 5,
-    borderColor: '#ffedd5', borderWidth: 1,
+    borderColor: '#ede9fe', borderWidth: 1,
   },
   summaryBox: {
     backgroundColor: '#fff', borderRadius: 14, padding: 14, marginTop: 14,
-    borderColor: '#fed7aa', borderWidth: 1,
+    borderColor: '#ddd6fe', borderWidth: 1,
   },
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 6 },
   kpiBox: {
     backgroundColor: '#fff', borderRadius: 14, padding: 12, width: '31%', flexGrow: 1,
-    borderColor: '#ffedd5', borderWidth: 1, alignItems: 'center',
+    borderColor: '#ede9fe', borderWidth: 1, alignItems: 'center',
   },
   kpiValue: { color: DARK, fontSize: 16, fontWeight: '800' },
   linkBox: {
-    backgroundColor: '#ffedd5', color: '#9a3412', borderRadius: 10, padding: 12,
+    backgroundColor: '#ede9fe', color: '#6d28d9', borderRadius: 10, padding: 12,
     fontSize: 13, marginTop: 10,
   },
   tabBar: {
-    flexDirection: 'row', backgroundColor: '#fff', borderTopColor: '#fed7aa',
+    flexDirection: 'row', backgroundColor: '#fff', borderTopColor: '#ddd6fe',
     borderTopWidth: 1, paddingVertical: 8,
   },
   tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  tabText: { color: '#78716c', fontSize: 12, fontWeight: '600' },
+  tabText: { color: '#64748b', fontSize: 12, fontWeight: '600' },
   tabTextActive: { color: DARK, fontWeight: '800' },
 });

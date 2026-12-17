@@ -2,18 +2,18 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0f766e",
+        "backgroundColor": "#7c3aed",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "br.com.lojuna.app",
-      "versionCode": 2
+      "versionCode": 3
     },
     "experiments": {
       "baseUrl": "/lojuna-marketplace"
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "buildNumber": "2",
+      "buildNumber": "3",
       "bundleIdentifier": "br.com.lojuna.app",
       "config": {
         "usesNonExemptEncryption": false
@@ -56,12 +56,12 @@
     "scheme": "lojuna",
     "slug": "lojuna-marketplace",
     "splash": {
-      "backgroundColor": "#0f766e",
+      "backgroundColor": "#7c3aed",
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain"
     },
     "userInterfaceStyle": "light",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png",
