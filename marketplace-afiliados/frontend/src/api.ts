@@ -1,0 +1,27 @@
+export const API = import.meta.env.VITE_API_URL ?? "http://localhost:3333/api";
+// IDs do seed demo (backend/prisma/seed.ts). Em produção vêm da sessão autenticada.
+export const DEMO = {
+  sellerId: "11111111-1111-4111-8111-111111111111",
+  buyerId: "22222222-2222-4222-8222-222222222222",
+  shopId: "44444444-4444-4444-8444-444444444444",
+  affiliateCode: "PARCEIRO10",
+};
+export interface Product {
+  id: string; title: string; description: string;
+  price: string; originalPrice?: string | null; stock: number;
+  commissionRate: string; isFlashSale: boolean; imageUrl: string;
+  shop: { id: string; name: string };
+}
+export interface Dashboard {
+  code: string; balance: string; pendingAmount: string;
+  clicks: number; conversions: number; conversionRate: string;
+  commissions: { id: string; amount: string; status: string; createdAt: string }[];
+  payouts: { id: string; amount: string; status: string; createdAt: string }[];
+}
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}${path}`, { headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, ...init });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `Erro ${res.status}`);
+  return data as T;
+}
+export const brl = (v: string | number) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

@@ -1,0 +1,104 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum OrderStatus { PENDING_PAYMENT PAID SHIPPED DELIVERED CANCELLED }
+enum CommissionStatus { PENDING APPROVED PAID CANCELLED }
+enum PayoutStatus { REQUESTED PAID REJECTED }
+
+model User {
+  id String @id @default(uuid())
+  name String
+  email String @unique
+  passwordHash String
+  createdAt DateTime @default(now())
+  shop Shop?
+  orders Order[] @relation("BuyerOrders")
+  affiliateProfile AffiliateProfile?
+}
+model Shop {
+  id String @id @default(uuid())
+  name String
+  ownerId String @unique
+  owner User @relation(fields: [ownerId], references: [id])
+  products Product[]
+  createdAt DateTime @default(now())
+}
+model Product {
+  id String @id @default(uuid())
+  shopId String
+  shop Shop @relation(fields: [shopId], references: [id])
+  title String
+  description String
+  price Decimal @db.Decimal(10,2)
+  originalPrice Decimal? @db.Decimal(10,2)
+  stock Int
+  commissionRate Decimal @default(0.10) @db.Decimal(5,4)
+  isFlashSale Boolean @default(false)
+  imageUrl String
+  createdAt DateTime @default(now())
+  orderItems OrderItem[]
+  affiliateClicks AffiliateClick[]
+  @@index([isFlashSale, createdAt])
+}
+model AffiliateProfile {
+  id String @id @default(uuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id])
+  code String @unique
+  balance Decimal @default(0) @db.Decimal(10,2)
+  createdAt DateTime @default(now())
+  clicks AffiliateClick[]
+  commissions AffiliateCommission[]
+  payouts AffiliatePayout[]
+}
+model AffiliateClick {
+  id String @id @default(uuid())
+  affiliateId String
+  affiliate AffiliateProfile @relation(fields: [affiliateId], references: [id])
+  productId String?
+  product Product? @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+  orders Order[]
+  @@index([affiliateId, createdAt])
+}
+model Order {
+  id String @id @default(uuid())
+  buyerId String
+  buyer User @relation("BuyerOrders", fields: [buyerId], references: [id])
+  totalAmount Decimal @db.Decimal(10,2)
+  status OrderStatus @default(PENDING_PAYMENT)
+  affiliateClickId String?
+  affiliateClick AffiliateClick? @relation(fields: [affiliateClickId], references: [id])
+  createdAt DateTime @default(now())
+  items OrderItem[]
+  commissions AffiliateCommission[]
+  @@index([buyerId, createdAt])
+}
+model OrderItem {
+  id String @id @default(uuid())
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  quantity Int
+  unitPrice Decimal @db.Decimal(10,2)
+}
+model AffiliateCommission {
+  id String @id @default(uuid())
+  affiliateId String
+  affiliate AffiliateProfile @relation(fields: [affiliateId], references: [id])
+  orderId String
+  order Order @relation(fields: [orderId], references: [id])
+  amount Decimal @db.Decimal(10,2)
+  status CommissionStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  @@unique([affiliateId, orderId])
+}
+model AffiliatePayout {
+  id String @id @default(uuid())
+  affiliateId String
+  affiliate AffiliateProfile @relation(fields: [affiliateId], references: [id])
+  amount Decimal @db.Decimal(10,2)
+  status PayoutStatus @default(REQUESTED)
+  createdAt DateTime @default(now())
+}

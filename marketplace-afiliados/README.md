@@ -1,0 +1,55 @@
+# Lojuna — Marketplace com Afiliados
+
+Aplicação full-stack original de marketplace (compra, venda e afiliados), mobile-first, com identidade visual própria em laranja/branco. Pagamentos são simulados; nenhum dado real de cartão é coletado.
+
+## MVP enxuto (3 etapas)
+Ver [docs/requisitos-mvp.md](docs/requisitos-mvp.md): RF01–RF40, RN, RNF, rastreabilidade e roteiro em 3 etapas.
+
+## Stack
+- **Backend:** Node.js + Express + TypeScript + Prisma + PostgreSQL + Zod
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS + Lucide
+- **Testes:** Node test runner (regras de afiliado/estoque/status) + build/typecheck dos dois lados
+
+## Estrutura
+```text
+marketplace-afiliados/
+├── backend/
+│   ├── prisma/schema.prisma
+│   ├── prisma/seed.ts
+│   └── src/{server.ts,services/affiliate.ts}
+├── frontend/src/{App.tsx,api.ts,components/}
+└── docker-compose.yml
+```
+
+## Rodar localmente
+Pré-requisitos: Node 20+, Docker (ou PostgreSQL local).
+
+```bash
+docker compose up -d
+cp backend/.env.example backend/.env
+cd backend && npm install && npx prisma migrate dev --name init && npm run seed && npm run dev
+# outro terminal
+cd frontend && npm install && npm run dev
+```
+Frontend: http://localhost:5173 · API: http://localhost:3333/health
+
+Sem Docker, aponte `DATABASE_URL` em `backend/.env` para seu PostgreSQL.
+
+## Fluxo de afiliados
+1. Link `/?ref=PARCEIRO10&p=<produto>` registra clique e guarda atribuição por **30 dias** (last-click).
+2. Checkout exige clique válido dentro da janela, bloqueia auto-afiliação e agrega itens duplicados.
+3. Estoque é baixado com `updateMany` condicional (`stock >= quantidade`) dentro da transação — sem oversell por corrida.
+4. Comissão nasce `PENDING`; vira `APPROVED` (e credita saldo) uma única vez ao pagar; cancelamento restaura estoque, cancela comissão e debita saldo se já aprovada.
+5. Saque debita saldo condicionalmente e cria `AffiliatePayout`.
+
+## Correções em relação ao rascunho enviado
+Validação Zod em todas as rotas, dinheiro em centavos inteiros (sem float), transições de status restritas, idempotência de aprovação de comissão, estorno completo no cancelamento, janela de atribuição aplicada no servidor, CORS restrito por `FRONTEND_URL`, dono da loja conferido ao cadastrar produto (`x-user-id`, autenticação demo — troque por JWT/sessão em produção) e frontend com expiração da atribuição, carrinho editável, painel do vendedor e tratamento de erros.
+
+## Produção (próximos passos)
+Autenticação JWT/sessão + RBAC, webhook de gateway com assinatura/idempotência, antifraude de cliques (rate limit, fingerprint, deduplicação), LGPD/privacidade, observabilidade e deploy (API + Postgres gerenciado + frontend estático).
+
+## Testes
+```bash
+cd backend && npm test && npm run typecheck
+cd frontend && npm run build
+```

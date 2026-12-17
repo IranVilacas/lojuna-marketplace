@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lojuna
+      POSTGRES_PASSWORD: lojuna
+      POSTGRES_DB: lojuna
+    ports: ["5432:5432"]
+    volumes: [lojuna-db:/var/lib/postgresql/data]
+volumes: { lojuna-db: {} }
