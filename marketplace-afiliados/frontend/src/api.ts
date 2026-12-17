@@ -12,6 +12,11 @@ export interface Product {
   commissionRate: string; isFlashSale: boolean; imageUrl: string;
   shop: { id: string; name: string };
 }
+export type OrderStatus = "PENDING_PAYMENT" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+export interface Order {
+  id: string; buyerId: string; totalAmount: string; status: OrderStatus; createdAt: string;
+  items: { id: string; quantity: number; unitPrice: string; product: { title: string; shopId: string } }[];
+}
 export interface Dashboard {
   code: string; balance: string; pendingAmount: string;
   clicks: number; conversions: number; conversionRate: string;

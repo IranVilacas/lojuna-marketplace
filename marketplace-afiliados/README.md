@@ -27,7 +27,7 @@ Pré-requisitos: Node 20+, Docker (ou PostgreSQL local).
 ```bash
 docker compose up -d
 cp backend/.env.example backend/.env
-cd backend && npm install && npx prisma migrate dev --name init && npm run seed && npm run dev
+cd backend && npm install && npx prisma migrate dev --name init && npx prisma db seed && npm run dev
 # outro terminal
 cd frontend && npm install && npm run dev
 ```

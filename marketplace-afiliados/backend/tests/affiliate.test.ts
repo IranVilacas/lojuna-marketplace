@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents } from "../src/services/affiliate.js";
+import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents, orderListWhere } from "../src/services/affiliate.js";
 
 test("dinheiro em centavos sem float", () => {
   assert.equal(moneyToCents("151.90"), 15190);
@@ -29,4 +29,11 @@ test("transições de pedido são restritas (sem aprovar comissão duas vezes)",
   assert.equal(canTransition("PAID","PAID"), false);
   assert.equal(canTransition("DELIVERED","CANCELLED"), false);
   assert.equal(canTransition("CANCELLED","PAID"), false);
+});
+
+test("GET /api/orders exige um escopo: comprador ou loja", () => {
+  assert.deepEqual(orderListWhere({ buyerId: "b1" }), { buyerId: "b1" });
+  assert.deepEqual(orderListWhere({ shopId: "s1" }), { items: { some: { product: { shopId: "s1" } } } });
+  assert.throws(() => orderListWhere({}));
+  assert.throws(() => orderListWhere({ buyerId: "b1", shopId: "s1" }));
 });

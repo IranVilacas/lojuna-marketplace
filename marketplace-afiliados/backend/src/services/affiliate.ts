@@ -45,3 +45,12 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
+
+/** Filtro de GET /api/orders: exatamente um escopo (comprador ou loja do vendedor). */
+export function orderListWhere(query: { buyerId?: string; shopId?: string }) {
+  if (Boolean(query.buyerId) === Boolean(query.shopId))
+    throw new Error("Informe exatamente um de buyerId ou shopId");
+  return query.buyerId
+    ? { buyerId: query.buyerId }
+    : { items: { some: { product: { shopId: query.shopId } } } };
+}

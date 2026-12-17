@@ -36,7 +36,7 @@ Fora do MVP (evolução): autenticação real JWT/RBAC, gateway de pagamento com
 | RF22 | Creditar saldo do afiliado uma única vez | transição restrita + APPROVED |
 | RF23 | Cancelar pedido e restaurar estoque | PATCH status CANCELLED |
 | RF24 | Estornar comissão no cancelamento | CANCELLED + débito se APPROVED |
-| RF25 | Listar pedidos do comprador | GET /api/orders?buyerId= |
+| RF25 | Listar pedidos do comprador/vendedor | GET /api/orders?buyerId= ou ?shopId= (aba Vender: SellerDashboard) |
 | RF26 | Atualizar status do pedido com transições válidas | canTransition |
 | RF27 | Cadastrar produto como vendedor | POST /api/products |
 | RF28 | Conferir dono da loja ao cadastrar | x-user-id demo + ownerId |

@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { PrismaClient, type OrderStatus } from "@prisma/client";
 import { z } from "zod";
-import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents, ATTRIBUTION_DAYS } from "./services/affiliate.js";
+import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents, orderListWhere, ATTRIBUTION_DAYS } from "./services/affiliate.js";
 
 const prisma = new PrismaClient();
 const app = express();
@@ -109,8 +109,12 @@ app.post("/api/orders", wrap(async (req, res) => {
 }));
 
 app.get("/api/orders", wrap(async (req, res) => {
-  const { buyerId } = z.object({ buyerId: uuid }).parse(req.query);
-  res.json(await prisma.order.findMany({ where: { buyerId }, include: { items: { include: { product: { select: { title: true } } } } },
+  // Comprador: ?buyerId=UUID · Vendedor: ?shopId=UUID (pedidos com itens da loja)
+  const query = z.object({ buyerId: uuid.optional(), shopId: uuid.optional() }).parse(req.query);
+  let where;
+  try { where = orderListWhere(query); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  res.json(await prisma.order.findMany({ where,
+    include: { items: { include: { product: { select: { title: true, shopId: true } } } } },
     orderBy: { createdAt: "desc" }, take: 50 }));
 }));
 
