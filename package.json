@@ -1,6 +1,6 @@
 {
   "name": "lojuna-marketplace",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
@@ -10,9 +10,10 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "config:check": "expo config --type public",
-    "test": "tsc src/domain.ts tests/domain.test.ts --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --outDir .test-dist && node --test .test-dist/tests/domain.test.js",
+    "test": "tsc src/domain.ts src/marketplace.ts tests/domain.test.ts tests/marketplace.test.ts --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --outDir .test-dist && node --test .test-dist/tests/domain.test.js .test-dist/tests/marketplace.test.js",
     "export:web": "expo export --platform web --output-dir dist-web",
-    "export:android-ios": "expo export --platform android --platform ios --output-dir dist"
+    "export:android-ios": "expo export --platform android --platform ios --output-dir dist",
+    "api": "tsc src/marketplace.ts server/index.ts --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck --outDir .api-dist && node .api-dist/server/index.js"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
