@@ -1,16 +1,35 @@
 {
-  "cli": {
-    "version": ">= 12.0.0"
-  },
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
+    "build": {
+        "preview": {
+            "android": {
+                "buildType": "apk"
+            },
+            "distribution": "internal",
+            "ios": {
+                "buildConfiguration": "Release",
+                "simulator": false
+            }
+        },
+        "production": {
+            "autoIncrement": true,
+            "distribution": "store",
+            "ios": {
+                "buildConfiguration": "Release",
+                "simulator": false
+            }
+        }
     },
-    "production": {
-      "autoIncrement": true
+    "cli": {
+        "appVersionSource": "local",
+        "version": ">= 12.0.0"
+    },
+    "submit": {
+        "production": {
+            "ios": {
+                "appName": "Lojuna",
+                "bundleIdentifier": "br.com.lojuna.app",
+                "language": "pt-BR"
+            }
+        }
     }
-  }
 }
