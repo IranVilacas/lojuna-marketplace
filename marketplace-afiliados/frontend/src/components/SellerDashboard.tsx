@@ -3,8 +3,8 @@ import { ClipboardList, Flame, PackagePlus, Percent } from "lucide-react";
 import { api, brl, DEMO, type Order, type OrderStatus, type Product } from "../api";
 
 // Componente enviado por Iran, adaptado à API real: IDs do seed demo (DEMO),
-// header x-user-id exigido pelo POST /products, valores monetários como string
-// (Decimal do Prisma) e pedidos da loja via GET /orders?shopId=.
+// JWT exigido pelo POST /products (loja vem do token), valores monetários como string
+// (Decimal do Prisma) e pedidos da loja via GET /orders?scope=seller.
 const ORDER_STATUSES: OrderStatus[] = ["PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"];
 // Mesmas transições válidas do backend: PAID aprova/credita a comissão do
 // afiliado; CANCELLED restaura estoque e estorna a comissão.
@@ -30,7 +30,7 @@ export default function SellerDashboard({ onCreated }: { onCreated: () => void }
 
   const load = useCallback(async () => {
     const [all, shopOrders, shopMetrics] = await Promise.allSettled([
-      api<Product[]>("/products"), api<Order[]>(`/orders?shopId=${DEMO.shopId}`),
+      api<Product[]>("/products"), api<Order[]>("/orders?scope=seller"),
       api<typeof metrics>(`/shops/${DEMO.shopId}/metrics`),
     ]);
     if (all.status === "fulfilled") setProducts(all.value.filter((p) => p.shop.id === DEMO.shopId));
@@ -49,8 +49,8 @@ export default function SellerDashboard({ onCreated }: { onCreated: () => void }
     }
     setLoading(true);
     try {
-      await api("/products", { method: "POST", headers: { "x-user-id": DEMO.sellerId },
-        body: JSON.stringify({ shopId: DEMO.shopId, title: title.trim(),
+      await api("/products", { method: "POST",
+        body: JSON.stringify({ title: title.trim(),
           description: description.trim() || "Produto cadastrado no Seller Center",
           price: parsedPrice, originalPrice: originalPrice ? Number(originalPrice) : undefined,
           stock: Number(stock) || 0,

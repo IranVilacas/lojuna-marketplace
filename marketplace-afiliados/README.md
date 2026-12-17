@@ -33,6 +33,8 @@ cd frontend && npm install && npm run dev
 ```
 Frontend: http://localhost:5173 · API: http://localhost:3333/health
 
+Login demo (seed, só local): `comprador@lojuna.demo` / `loja@lojuna.demo` / `parceiro@lojuna.demo`, senha `lojuna123` (hash bcrypt no banco).
+
 Sem Docker, aponte `DATABASE_URL` em `backend/.env` para seu PostgreSQL.
 
 ## Fluxo de afiliados
@@ -43,10 +45,10 @@ Sem Docker, aponte `DATABASE_URL` em `backend/.env` para seu PostgreSQL.
 5. Saque debita saldo condicionalmente e cria `AffiliatePayout`.
 
 ## Correções em relação ao rascunho enviado
-Validação Zod em todas as rotas, dinheiro em centavos inteiros (sem float), transições de status restritas, idempotência de aprovação de comissão, estorno completo no cancelamento, janela de atribuição aplicada no servidor, CORS restrito por `FRONTEND_URL`, dono da loja conferido ao cadastrar produto (`x-user-id`, autenticação demo — troque por JWT/sessão em produção) e frontend com expiração da atribuição, carrinho editável, painel do vendedor e tratamento de erros.
+Validação Zod em todas as rotas, dinheiro em centavos inteiros (sem float), transições de status restritas, idempotência de aprovação de comissão, estorno completo no cancelamento, janela de atribuição aplicada no servidor, CORS restrito por `FRONTEND_URL`, **autenticação JWT + bcrypt** (`POST /api/auth/register|login`, `GET /api/auth/me`; `JWT_SECRET` ≥32 chars obrigatório em produção, expiração `JWT_EXPIRES_IN=7d`): identidade vem do token — `buyerId`/`shopId` do body são ignorados/rejeitados, e produtos/pedidos/métricas/painel/saque só do dono e frontend com expiração da atribuição, carrinho editável, painel do vendedor e tratamento de erros.
 
 ## Produção (próximos passos)
-Autenticação JWT/sessão + RBAC, webhook de gateway com assinatura/idempotência, antifraude de cliques (rate limit, fingerprint, deduplicação), LGPD/privacidade, observabilidade e deploy (API + Postgres gerenciado + frontend estático).
+RBAC/admin, refresh token/revogação, rate limit de login, webhook de gateway com assinatura/idempotência, antifraude de cliques (rate limit, fingerprint, deduplicação), LGPD/privacidade, observabilidade e deploy (API + Postgres gerenciado + frontend estático).
 
 ## Testes
 ```bash

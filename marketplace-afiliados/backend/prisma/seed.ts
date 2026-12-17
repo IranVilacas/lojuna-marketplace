@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -22,7 +23,8 @@ export const IDS = {
   ],
 } as const;
 
-const DEMO_PASSWORD_HASH = "demo-nao-usar-em-producao";
+// Senha demo documentada (só local): lojuna123 — hash bcrypt, nunca texto puro.
+const DEMO_PASSWORD_HASH = bcrypt.hashSync("lojuna123", 12);
 
 // 6 produtos com comissões variadas (5% a 15%) para testar o fluxo de afiliados.
 export const SEED_PRODUCTS = [
@@ -43,7 +45,7 @@ export async function seed(db: PrismaClient = prisma) {
     ];
     for (const user of users)
       await tx.user.upsert({ where: { id: user.id },
-        update: { name: user.name, email: user.email },
+        update: { name: user.name, email: user.email, passwordHash: DEMO_PASSWORD_HASH },
         create: { ...user, passwordHash: DEMO_PASSWORD_HASH } });
 
     await tx.shop.upsert({ where: { id: IDS.shop },

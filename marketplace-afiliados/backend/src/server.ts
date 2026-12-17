@@ -1,7 +1,9 @@
+import "dotenv/config";
 import express, { type NextFunction, type Request, type Response } from "express";
 import cors from "cors";
 import { PrismaClient, type OrderStatus } from "@prisma/client";
 import { z } from "zod";
+import { hashPassword, requireAuth, signToken, verifyPassword, type AuthRequest } from "./middlewares/auth.js";
 import { aggregateItems, canTransition, centsToMoney, commissionCents, isAttributionValid, moneyToCents, orderListWhere, ATTRIBUTION_DAYS } from "./services/affiliate.js";
 
 const prisma = new PrismaClient();
@@ -11,21 +13,49 @@ app.use(express.json({ limit: "100kb" }));
 
 const uuid = z.string().uuid();
 const productBody = z.object({
-  shopId: uuid, title: z.string().min(3).max(160), description: z.string().max(2000).default(""),
+  shopId: uuid.optional(), title: z.string().min(3).max(160), description: z.string().max(2000).default(""),
   price: z.coerce.number().positive(), originalPrice: z.coerce.number().positive().optional(),
   stock: z.coerce.number().int().min(0), commissionRate: z.coerce.number().min(0).max(1).default(0.1),
   isFlashSale: z.boolean().default(false), imageUrl: z.string().url().optional(),
 });
 const orderBody = z.object({
-  buyerId: uuid,
   items: z.array(z.object({ productId: uuid, quantity: z.number().int().positive().max(999) })).min(1),
   affiliateCode: z.string().min(3).max(32).optional(),
 });
 class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
-const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
-  (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
+const wrap = (fn: (req: AuthRequest, res: Response) => Promise<unknown>) =>
+  (req: Request, res: Response, next: NextFunction) => fn(req as AuthRequest, res).catch(next);
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "lojuna-marketplace" }));
+
+
+const credentials = z.object({ email: z.string().email().max(160), password: z.string().min(8).max(128) });
+const publicUser = (u: { id: string; name: string; email: string }) => ({ id: u.id, name: u.name, email: u.email });
+
+app.post("/api/auth/register", wrap(async (req, res) => {
+  const body = credentials.extend({ name: z.string().min(2).max(120) }).parse(req.body);
+  const email = body.email.toLowerCase();
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } }))
+    throw new HttpError(409, "E-mail já cadastrado");
+  const user = await prisma.user.create({ data: { name: body.name, email, passwordHash: await hashPassword(body.password) } });
+  res.status(201).json({ token: signToken({ userId: user.id, email: user.email, name: user.name }), user: publicUser(user) });
+}));
+
+app.post("/api/auth/login", wrap(async (req, res) => {
+  const body = credentials.parse(req.body);
+  const user = await prisma.user.findUnique({ where: { email: body.email.toLowerCase() } });
+  // Comparação mesmo sem usuário evita revelar se o e-mail existe (timing/enumeração).
+  const ok = await verifyPassword(body.password, user?.passwordHash ?? "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
+  if (!user || !ok) throw new HttpError(401, "E-mail ou senha inválidos");
+  res.json({ token: signToken({ userId: user.id, email: user.email, name: user.name }), user: publicUser(user) });
+}));
+
+app.get("/api/auth/me", requireAuth, wrap(async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.user!.userId },
+    include: { shop: { select: { id: true, name: true } }, affiliateProfile: { select: { code: true } } } });
+  if (!user) throw new HttpError(401, "Usuário não encontrado");
+  res.json({ ...publicUser(user), shop: user.shop, affiliateCode: user.affiliateProfile?.code ?? null });
+}));
 
 app.get("/api/products", wrap(async (req, res) => {
   const { search, flash } = z.object({ search: z.string().max(120).optional(), flash: z.enum(["true","false"]).optional() }).parse(req.query);
@@ -38,14 +68,12 @@ app.get("/api/products", wrap(async (req, res) => {
   res.json(products);
 }));
 
-app.post("/api/products", wrap(async (req, res) => {
-  // Autenticação DEMO: x-user-id precisa ser o dono da loja. Em produção: JWT/sessão + RBAC.
-  const userId = uuid.parse(req.header("x-user-id"));
-  const body = productBody.parse(req.body);
-  const shop = await prisma.shop.findUnique({ where: { id: body.shopId } });
-  if (!shop) throw new HttpError(404, "Loja não encontrada");
-  if (shop.ownerId !== userId) throw new HttpError(403, "Você não é o dono desta loja");
-  const product = await prisma.product.create({ data: { ...body,
+app.post("/api/products", requireAuth, wrap(async (req, res) => {
+  const { shopId: _ignored, ...body } = productBody.parse(req.body);
+  const shop = await prisma.shop.findUnique({ where: { ownerId: req.user!.userId } });
+  if (!shop) throw new HttpError(403, "Sua conta não tem loja de vendedor");
+  if (_ignored && _ignored !== shop.id) throw new HttpError(403, "shopId não pertence à sua conta");
+  const product = await prisma.product.create({ data: { ...body, shopId: shop.id,
     imageUrl: body.imageUrl ?? "https://placehold.co/600x450/f97316/ffffff?text=Lojuna" } });
   res.status(201).json(product);
 }));
@@ -60,8 +88,8 @@ app.post("/api/affiliates/click", wrap(async (req, res) => {
   res.status(201).json({ ...click, attributionDays: ATTRIBUTION_DAYS });
 }));
 
-app.post("/api/orders", wrap(async (req, res) => {
-  const body = orderBody.parse(req.body);
+app.post("/api/orders", requireAuth, wrap(async (req, res) => {
+  const body = { ...orderBody.parse(req.body), buyerId: req.user!.userId };
   const items = aggregateItems(body.items);
   const order = await prisma.$transaction(async (tx) => {
     const buyer = await tx.user.findUnique({ where: { id: body.buyerId }, select: { id: true } });
@@ -108,21 +136,30 @@ app.post("/api/orders", wrap(async (req, res) => {
   res.status(201).json(order);
 }));
 
-app.get("/api/orders", wrap(async (req, res) => {
-  // Comprador: ?buyerId=UUID · Vendedor: ?shopId=UUID (pedidos com itens da loja)
-  const query = z.object({ buyerId: uuid.optional(), shopId: uuid.optional() }).parse(req.query);
+app.get("/api/orders", requireAuth, wrap(async (req, res) => {
+  // Escopo vem do token: ?scope=buyer (padrão) ou ?scope=seller (pedidos da própria loja).
+  const { scope } = z.object({ scope: z.enum(["buyer", "seller"]).default("buyer") }).parse(req.query);
   let where;
-  try { where = orderListWhere(query); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  if (scope === "seller") {
+    const shop = await prisma.shop.findUnique({ where: { ownerId: req.user!.userId }, select: { id: true } });
+    if (!shop) throw new HttpError(403, "Sua conta não tem loja de vendedor");
+    where = orderListWhere({ shopId: shop.id });
+  } else where = orderListWhere({ buyerId: req.user!.userId });
   res.json(await prisma.order.findMany({ where,
     include: { items: { include: { product: { select: { title: true, shopId: true } } } } },
     orderBy: { createdAt: "desc" }, take: 50 }));
 }));
 
-app.patch("/api/orders/:id/status", wrap(async (req, res) => {
+app.patch("/api/orders/:id/status", requireAuth, wrap(async (req, res) => {
   const id = uuid.parse(req.params.id);
   const { status } = z.object({ status: z.enum(["PAID","SHIPPED","DELIVERED","CANCELLED"]) }).parse(req.body);
   const updated = await prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({ where: { id }, include: { items: true, commissions: true } });
+    const order = await tx.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { shopId: true } } } }, commissions: true } });
+    const myShop = await tx.shop.findUnique({ where: { ownerId: req.user!.userId }, select: { id: true } });
+    const isSeller = !!myShop && order?.items.some((i) => i.product.shopId === myShop.id);
+    const isBuyer = order?.buyerId === req.user!.userId;
+    if (order && !(isSeller || (isBuyer && status === "CANCELLED")))
+      throw new HttpError(403, "Sem permissão para alterar este pedido");
     if (!order) throw new HttpError(404, "Pedido não encontrado");
     if (!canTransition(order.status, status as OrderStatus))
       throw new HttpError(409, `Transição inválida: ${order.status} -> ${status}`);
@@ -147,8 +184,11 @@ app.patch("/api/orders/:id/status", wrap(async (req, res) => {
   res.json(updated);
 }));
 
-app.get("/api/shops/:id/metrics", wrap(async (req, res) => {
+app.get("/api/shops/:id/metrics", requireAuth, wrap(async (req, res) => {
   const shopId = uuid.parse(req.params.id);
+  const shop = await prisma.shop.findUnique({ where: { id: shopId }, select: { ownerId: true } });
+  if (!shop) throw new HttpError(404, "Loja não encontrada");
+  if (shop.ownerId !== req.user!.userId) throw new HttpError(403, "Métricas são privadas do dono da loja");
   const items = await prisma.orderItem.findMany({ where: { product: { shopId }, order: { status: { not: "CANCELLED" } } },
     include: { order: { select: { status: true } } } });
   const revenueCents = items.reduce((acc, i) => acc + moneyToCents(i.unitPrice) * i.quantity, 0);
@@ -156,12 +196,13 @@ app.get("/api/shops/:id/metrics", wrap(async (req, res) => {
     products: await prisma.product.count({ where: { shopId } }) });
 }));
 
-app.get("/api/affiliates/:code/dashboard", wrap(async (req, res) => {
+app.get("/api/affiliates/:code/dashboard", requireAuth, wrap(async (req, res) => {
   const affiliate = await prisma.affiliateProfile.findUnique({ where: { code: req.params.code.toUpperCase() },
     include: { _count: { select: { clicks: true } },
       commissions: { include: { order: { select: { id: true, status: true, totalAmount: true } } }, orderBy: { createdAt: "desc" } },
       payouts: { orderBy: { createdAt: "desc" }, take: 20 } } });
   if (!affiliate) throw new HttpError(404, "Afiliado não encontrado");
+  if (affiliate.userId !== req.user!.userId) throw new HttpError(403, "Painel privado do afiliado");
   const clicks = affiliate._count.clicks;
   const conversions = affiliate.commissions.filter((c) => c.status !== "CANCELLED").length;
   const pendingCents = affiliate.commissions.filter((c) => c.status === "PENDING")
@@ -171,12 +212,13 @@ app.get("/api/affiliates/:code/dashboard", wrap(async (req, res) => {
     commissions: affiliate.commissions, payouts: affiliate.payouts });
 }));
 
-app.post("/api/affiliates/:code/payouts", wrap(async (req, res) => {
+app.post("/api/affiliates/:code/payouts", requireAuth, wrap(async (req, res) => {
   const { amount } = z.object({ amount: z.coerce.number().positive() }).parse(req.body);
   const amountCents = moneyToCents(amount.toFixed(2));
   const payout = await prisma.$transaction(async (tx) => {
     const affiliate = await tx.affiliateProfile.findUnique({ where: { code: req.params.code.toUpperCase() } });
     if (!affiliate) throw new HttpError(404, "Afiliado não encontrado");
+    if (affiliate.userId !== req.user!.userId) throw new HttpError(403, "Saque só pelo próprio afiliado");
     const debited = await tx.affiliateProfile.updateMany({
       where: { id: affiliate.id, balance: { gte: centsToMoney(amountCents) } },
       data: { balance: { decrement: centsToMoney(amountCents) } } });

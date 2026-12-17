@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Flame, LayoutDashboard, ShoppingCart, Store } from "lucide-react";
-import { api, brl, DEMO, type Product } from "./api";
+import { api, brl, DEMO, getToken, loginDemo, setToken, type Product } from "./api";
 import ProductGrid from "./components/ProductGrid";
 import AffiliateDashboard from "./components/AffiliateDashboard";
 import SellerDashboard from "./components/SellerDashboard";
@@ -28,6 +28,7 @@ export default function App() {
   const [flashOnly, setFlashOnly] = useState(false);
   const [affiliateRef, setAffiliateRef] = useState<string | null>(readRef);
   const [notice, setNotice] = useState("");
+  const [logged, setLogged] = useState(Boolean(getToken()));
 
   useEffect(() => { // captura ?ref=CODIGO&p=ID e registra o clique (last-click, 30 dias)
     const params = new URLSearchParams(window.location.search);
@@ -58,7 +59,7 @@ export default function App() {
   async function checkout() {
     try {
       await api("/orders", { method: "POST", body: JSON.stringify({
-        buyerId: DEMO.buyerId, affiliateCode: affiliateRef ?? undefined,
+        affiliateCode: affiliateRef ?? undefined,
         items: cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })) }) });
       setNotice("Pedido realizado! Pagamento simulado — comissão do afiliado ficou pendente até a confirmação.");
       setCart([]); setTab("store"); loadProducts();
@@ -80,8 +81,11 @@ export default function App() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar produtos e ofertas…"
             className="flex-1 min-w-[200px] max-w-xl px-4 py-2 rounded bg-white text-gray-800 outline-none" />
           <nav className="flex items-center gap-4 text-sm">
-            <button className={nav} onClick={() => setTab("seller")}><Store size={18}/> Vender</button>
-            <button className={nav} onClick={() => setTab("affiliate")}><LayoutDashboard size={18}/> Afiliados</button>
+            <button className={nav} onClick={async () => { try { await loginDemo("loja@lojuna.demo"); setLogged(true); } catch(e){ setNotice((e as Error).message); } setTab("seller"); }}><Store size={18}/> Vender</button>
+            <button className={nav} onClick={async () => { try { await loginDemo("parceiro@lojuna.demo"); setLogged(true); } catch(e){ setNotice((e as Error).message); } setTab("affiliate"); }}><LayoutDashboard size={18}/> Afiliados</button>
+            {logged
+              ? <button className={nav} onClick={() => { setToken(null); setLogged(false); setNotice("Sessão encerrada."); }}>Sair</button>
+              : <button className={nav} onClick={async () => { try { await loginDemo("comprador@lojuna.demo"); setLogged(true); setNotice("Logado como comprador demo (JWT). Para vender/afiliado, entre com loja@ ou parceiro@lojuna.demo."); } catch (e) { setNotice((e as Error).message); } }}>Entrar (demo)</button>}
             <button className="flex items-center gap-1 bg-orange-700 px-3 py-1.5 rounded" onClick={() => setTab("cart")}>
               <ShoppingCart size={18}/> ({cart.reduce((a, b) => a + b.quantity, 0)})</button>
           </nav>
