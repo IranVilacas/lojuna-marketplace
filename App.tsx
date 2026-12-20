@@ -15,6 +15,7 @@ import {
   TouchableOpacity, View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { AdSlot } from './src/AdSlot';
 import {
   CATEGORIES, CartItem, Marketplace, Order, PaymentMethod, Product,
   brl, discountPct, validateAddress,
@@ -838,6 +839,7 @@ export default function App() {
             {tab === 'pedidos' && renderOrders()}
             {tab === 'vender' && renderSeller()}
             {tab === 'afiliado' && renderAffiliate()}
+            <AdSlot format="banner" label="Banner adaptativo AdMob" />
           </>
         )}
       </ScrollView>
